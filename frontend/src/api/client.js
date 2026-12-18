@@ -70,6 +70,7 @@ export const api = {
     }),
   listChats: (disciplineSlug = '') =>
     request(`/api/chats${disciplineSlug ? `?discipline_slug=${encodeURIComponent(disciplineSlug)}` : ''}`),
+  listTrashChats: () => request('/api/chats/trash'),
   createChat: (discipline_slug = null, title = 'Новый чат') =>
     request('/api/chats', {
       method: 'POST',
@@ -82,4 +83,7 @@ export const api = {
       body: JSON.stringify({ query, mode, topic_id }),
     }),
   deleteChat: (chatId) => request(`/api/chats/${chatId}`, { method: 'DELETE' }),
+  restoreChat: (chatId) => request(`/api/chats/${chatId}/restore`, { method: 'POST' }),
+  permanentlyDeleteChat: (chatId) =>
+    request(`/api/chats/${chatId}/permanent`, { method: 'DELETE' }),
 }

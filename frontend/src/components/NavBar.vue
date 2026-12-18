@@ -14,14 +14,11 @@
           class="icon-btn books-btn"
           title="Учебники ННГУ (откроется в новой вкладке)"
         >
-          📚
+          <BookOpen :size="18" />
         </a>
 
         <button type="button" class="icon-btn" title="Поиск по материалам" @click="$emit('open-search')">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
-            <circle cx="11" cy="11" r="7.5" />
-            <path d="M20 20L16.65 16.65" stroke-linecap="round" />
-          </svg>
+          <Search :size="18" />
         </button>
 
         <RouterLink to="/profile" class="profile-pill glass-card">
@@ -45,6 +42,7 @@
 
 <script setup>
 import { computed } from 'vue'
+import { BookOpen, Search } from 'lucide-vue-next'
 
 const props = defineProps({
   user: { type: Object, default: null },

@@ -11,6 +11,7 @@
   "dependencies": {
     "dompurify": "^3.5.1",
     "katex": "^0.19.1",
+    "lucide-vue-next": "^1.0.0",
     "marked": "^18.4.2",
     "vue": "^3.5.13",
     "vue-router": "^4.5.0"

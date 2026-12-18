@@ -29,6 +29,12 @@ def wait_for_db(retries: int = 20, delay: float = 1.5) -> None:
 async def lifespan(app: FastAPI):
     wait_for_db()
     Base.metadata.create_all(bind=engine)
+    # Safe additive migration for existing PostgreSQL volumes
+    with engine.begin() as conn:
+        try:
+            conn.execute(text("ALTER TABLE chat_sessions ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMP NULL"))
+        except Exception:
+            pass
     db = SessionLocal()
     try:
         seed_database(db)

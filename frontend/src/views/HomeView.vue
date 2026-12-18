@@ -23,7 +23,8 @@
           {{ greeting }}, <span class="greeting-name">{{ displayName }}</span>
         </p>
         <RouterLink to="/chats" class="my-chats-btn glass-card">
-          💬 Мои чаты
+          <MessageSquare :size="16" />
+          <span>Мои чаты</span>
         </RouterLink>
       </div>
 
@@ -80,6 +81,7 @@
 
 <script setup>
 import { computed, ref } from 'vue'
+import { MessageSquare } from 'lucide-vue-next'
 
 const props = defineProps({
   disciplines: { type: Array, default: () => [] },

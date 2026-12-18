@@ -1,5 +1,5 @@
 import json
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -149,16 +149,37 @@ def _serialize_message(m: ChatSessionMessage) -> ChatMessageOut:
     )
 
 
+TRASH_RETENTION_DAYS = 30
+
+
+def _purge_expired_trash(db: Session, user_id: int) -> None:
+    cutoff = datetime.utcnow() - timedelta(days=TRASH_RETENTION_DAYS)
+    expired = (
+        db.query(ChatSession)
+        .filter(
+            ChatSession.user_id == user_id,
+            ChatSession.deleted_at.is_not(None),
+            ChatSession.deleted_at < cutoff,
+        )
+        .all()
+    )
+    if expired:
+        for item in expired:
+            db.delete(item)
+        db.commit()
+
+
 @router.get("/chats", response_model=List[ChatSessionOut])
 def list_chats(
     discipline_slug: Optional[str] = Query(default=None),
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    _purge_expired_trash(db, user.id)
     q = (
         db.query(ChatSession)
         .options(joinedload(ChatSession.messages))
-        .filter(ChatSession.user_id == user.id)
+        .filter(ChatSession.user_id == user.id, ChatSession.deleted_at.is_(None))
     )
     if discipline_slug:
         q = q.filter(ChatSession.discipline_slug == discipline_slug)
@@ -170,10 +191,45 @@ def list_chats(
             title=s.title,
             created_at=s.created_at,
             updated_at=s.updated_at,
+            deleted_at=None,
+            days_left=None,
             messages_count=len(s.messages),
         )
         for s in sessions
     ]
+
+
+@router.get("/chats/trash", response_model=List[ChatSessionOut])
+def list_trash_chats(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    _purge_expired_trash(db, user.id)
+    now = datetime.utcnow()
+    sessions = (
+        db.query(ChatSession)
+        .options(joinedload(ChatSession.messages))
+        .filter(ChatSession.user_id == user.id, ChatSession.deleted_at.is_not(None))
+        .order_by(ChatSession.deleted_at.desc(), ChatSession.id.desc())
+        .all()
+    )
+    result = []
+    for s in sessions:
+        elapsed = (now - s.deleted_at).days if s.deleted_at else 0
+        days_left = max(1, TRASH_RETENTION_DAYS - elapsed)
+        result.append(
+            ChatSessionOut(
+                id=s.id,
+                discipline_slug=s.discipline_slug,
+                title=s.title,
+                created_at=s.created_at,
+                updated_at=s.updated_at,
+                deleted_at=s.deleted_at,
+                days_left=days_left,
+                messages_count=len(s.messages),
+            )
+        )
+    return result
 
 
 @router.post("/chats", response_model=ChatSessionDetailOut)
@@ -315,6 +371,55 @@ def delete_chat(
         raise HTTPException(status_code=404, detail="Чат не найден")
     if sess.user_id != user.id:
         raise HTTPException(status_code=403, detail="Нет доступа к этому чату")
+    sess.deleted_at = datetime.utcnow()
+    db.commit()
+    return {"trashed": True, "retention_days": TRASH_RETENTION_DAYS}
+
+
+@router.post("/chats/{chat_id}/restore", response_model=ChatSessionOut)
+def restore_chat(
+    chat_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    sess = (
+        db.query(ChatSession)
+        .options(joinedload(ChatSession.messages))
+        .filter(ChatSession.id == chat_id)
+        .first()
+    )
+    if not sess:
+        raise HTTPException(status_code=404, detail="Чат не найден")
+    if sess.user_id != user.id:
+        raise HTTPException(status_code=403, detail="Нет доступа к этому чату")
+    sess.deleted_at = None
+    # Bump updated_at so the restored chat rises to the very top of the list
+    sess.updated_at = datetime.utcnow()
+    db.commit()
+    db.refresh(sess)
+    return ChatSessionOut(
+        id=sess.id,
+        discipline_slug=sess.discipline_slug,
+        title=sess.title,
+        created_at=sess.created_at,
+        updated_at=sess.updated_at,
+        deleted_at=None,
+        days_left=None,
+        messages_count=len(sess.messages),
+    )
+
+
+@router.delete("/chats/{chat_id}/permanent")
+def permanently_delete_chat(
+    chat_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    sess = db.query(ChatSession).filter(ChatSession.id == chat_id).first()
+    if not sess:
+        raise HTTPException(status_code=404, detail="Чат не найден")
+    if sess.user_id != user.id:
+        raise HTTPException(status_code=403, detail="Нет доступа к этому чату")
     db.delete(sess)
     db.commit()
-    return {"deleted": True}
+    return {"deleted_permanently": True}

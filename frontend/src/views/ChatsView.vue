@@ -7,80 +7,154 @@
 
     <header class="chats-header">
       <h1>Мои чаты с ИИ</h1>
-      <p>Все ваши диалоги по дисциплинам 1 курса, сгруппированные по предметам.</p>
+      <p>Все ваши диалоги сгруппированы по дисциплинам. Удалённые чаты хранятся в корзине 30 дней.</p>
     </header>
+
+    <!-- Tabs: Active Chats / Trash Bin -->
+    <div class="tabs-bar glass-card">
+      <button
+        type="button"
+        class="tab-btn"
+        :class="{ active: activeTab === 'active' }"
+        @click="activeTab = 'active'"
+      >
+        <MessageSquare :size="16" />
+        <span>Активные ({{ chats.length }})</span>
+      </button>
+
+      <button
+        type="button"
+        class="tab-btn"
+        :class="{ active: activeTab === 'trash' }"
+        @click="activeTab = 'trash'"
+      >
+        <Trash2 :size="16" />
+        <span>Корзина ({{ trashChats.length }})</span>
+      </button>
+    </div>
 
     <div v-if="loading" class="state-box">Загрузка чатов...</div>
 
-    <div v-else-if="!chats.length" class="empty-card glass-card">
-      <div class="empty-icon">💬</div>
-      <h2>Пока нет сохранённых чатов</h2>
-      <p>Выберите любую дисциплину на главном экране и нажмите «Создать новый чат».</p>
-      <RouterLink to="/" class="btn-solid">Выбрать дисциплину</RouterLink>
-    </div>
+    <!-- ACTIVE CHATS TAB -->
+    <template v-else-if="activeTab === 'active'">
+      <div v-if="!chats.length" class="empty-card glass-card">
+        <div class="empty-icon"><MessageSquare :size="36" /></div>
+        <h2>Пока нет активных чатов</h2>
+        <p>Выберите любую дисциплину на главном экране и нажмите «Создать новый чат».</p>
+        <RouterLink to="/" class="btn-solid">Выбрать дисциплину</RouterLink>
+      </div>
 
-    <div v-else class="groups-list">
-      <section
-        v-for="group in groupedChats"
-        :key="group.slug"
-        class="group-card glass-card"
-      >
-        <div class="group-head">
-          <div class="group-title-wrap">
-            <img
-              v-if="group.image_asset"
-              :src="group.image_asset"
-              :alt="group.title"
-              class="group-icon"
-            />
-            <div>
-              <h2>{{ group.title }}</h2>
-              <span class="group-count">{{ group.items.length }} чат(ов)</span>
+      <div v-else class="groups-list">
+        <section
+          v-for="group in groupedChats"
+          :key="group.slug"
+          class="group-card glass-card"
+        >
+          <div class="group-head">
+            <div class="group-title-wrap">
+              <img
+                v-if="group.image_asset"
+                :src="group.image_asset"
+                :alt="group.title"
+                class="group-icon"
+              />
+              <div>
+                <h2>{{ group.title }}</h2>
+                <span class="group-count">{{ group.items.length }} чат(ов)</span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              class="btn-new-sm"
+              @click="createAndOpen(group.slug)"
+            >
+              <Plus :size="15" />
+              <span>Новый чат</span>
+            </button>
+          </div>
+
+          <div class="group-items">
+            <div
+              v-for="chat in group.items"
+              :key="chat.id"
+              class="chat-row"
+              @click="openChat(group.slug, chat.id)"
+            >
+              <div class="chat-row-info">
+                <div class="chat-row-title">{{ chat.title }}</div>
+                <div class="chat-row-meta">{{ chat.messages_count }} сообщ.</div>
+              </div>
+
+              <div class="chat-row-actions">
+                <span class="open-hint">Открыть →</span>
+                <button
+                  type="button"
+                  class="del-btn"
+                  title="Переместить в корзину на 30 дней"
+                  @click.stop="moveToTrash(chat.id)"
+                >
+                  <Trash2 :size="16" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </template>
+
+    <!-- TRASH TAB (30-day retention) -->
+    <template v-else>
+      <div v-if="!trashChats.length" class="empty-card glass-card">
+        <div class="empty-icon"><Trash2 :size="36" /></div>
+        <h2>Корзина пуста</h2>
+        <p>Удалённые чаты попадают сюда и хранятся 30 дней — в любой момент их можно восстановить.</p>
+      </div>
+
+      <div v-else class="trash-list glass-card">
+        <div class="trash-banner">
+          Восстановленный чат автоматически поднимается в самый верх списка, чтобы его было легко найти.
+        </div>
+
+        <div v-for="chat in trashChats" :key="chat.id" class="chat-row trash-row">
+          <div class="chat-row-info">
+            <div class="chat-row-title">{{ chat.title }}</div>
+            <div class="chat-row-meta">
+              {{ disciplineName(chat.discipline_slug) }} · {{ chat.messages_count }} сообщ. ·
+              <span class="days-left">осталось {{ chat.days_left }} дн.</span>
             </div>
           </div>
 
-          <button
-            type="button"
-            class="btn-new-sm"
-            @click="createAndOpen(group.slug)"
-          >
-            + Новый чат
-          </button>
-        </div>
+          <div class="chat-row-actions">
+            <button
+              type="button"
+              class="restore-btn"
+              title="Восстановить чат"
+              @click="restoreFromTrash(chat.id)"
+            >
+              <RotateCcw :size="15" />
+              <span>Восстановить</span>
+            </button>
 
-        <div class="group-items">
-          <div
-            v-for="chat in group.items"
-            :key="chat.id"
-            class="chat-row"
-            @click="openChat(group.slug, chat.id)"
-          >
-            <div class="chat-row-info">
-              <div class="chat-row-title">{{ chat.title }}</div>
-              <div class="chat-row-meta">{{ chat.messages_count }} сообщ.</div>
-            </div>
-
-            <div class="chat-row-actions">
-              <span class="open-hint">Открыть →</span>
-              <button
-                type="button"
-                class="del-btn"
-                title="Удалить чат"
-                @click.stop="deleteChat(chat.id)"
-              >
-                🗑
-              </button>
-            </div>
+            <button
+              type="button"
+              class="del-btn"
+              title="Удалить навсегда"
+              @click="deleteForever(chat.id)"
+            >
+              <Trash2 :size="15" />
+            </button>
           </div>
         </div>
-      </section>
-    </div>
+      </div>
+    </template>
   </div>
 </template>
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { MessageSquare, Plus, RotateCcw, Trash2 } from 'lucide-vue-next'
 import { api } from '../api/client'
 
 const props = defineProps({
@@ -88,17 +162,24 @@ const props = defineProps({
 })
 
 const router = useRouter()
+const activeTab = ref('active')
 const chats = ref([])
+const trashChats = ref([])
 const loading = ref(true)
 
+const discMap = computed(() => new Map(props.disciplines.map((d) => [d.slug, d])))
+
+function disciplineName(slug) {
+  return discMap.value.get(slug)?.title || 'Общие чаты'
+}
+
 const groupedChats = computed(() => {
-  const discMap = new Map(props.disciplines.map((d) => [d.slug, d]))
   const buckets = new Map()
 
   for (const c of chats.value) {
     const slug = c.discipline_slug || 'general'
     if (!buckets.has(slug)) {
-      const disc = discMap.get(slug)
+      const disc = discMap.value.get(slug)
       buckets.set(slug, {
         slug,
         title: disc ? disc.title : 'Общие чаты',
@@ -112,10 +193,15 @@ const groupedChats = computed(() => {
   return Array.from(buckets.values())
 })
 
-async function loadChats() {
+async function loadAll() {
   loading.value = true
   try {
-    chats.value = await api.listChats()
+    const [activeList, trashList] = await Promise.all([
+      api.listChats(),
+      api.listTrashChats(),
+    ])
+    chats.value = activeList
+    trashChats.value = trashList
   } finally {
     loading.value = false
   }
@@ -132,14 +218,29 @@ async function createAndOpen(slug) {
   router.push({ path: `/disciplines/${targetSlug}`, query: { chat: String(created.id) } })
 }
 
-async function deleteChat(chatId) {
+async function moveToTrash(chatId) {
   try {
     await api.deleteChat(chatId)
-    chats.value = chats.value.filter((c) => c.id !== chatId)
+    await loadAll()
   } catch (_) {}
 }
 
-onMounted(loadChats)
+async function restoreFromTrash(chatId) {
+  try {
+    await api.restoreChat(chatId)
+    await loadAll()
+    activeTab.value = 'active'
+  } catch (_) {}
+}
+
+async function deleteForever(chatId) {
+  try {
+    await api.permanentlyDeleteChat(chatId)
+    trashChats.value = trashChats.value.filter((c) => c.id !== chatId)
+  } catch (_) {}
+}
+
+onMounted(loadAll)
 </script>
 
 <style scoped>
@@ -170,7 +271,7 @@ onMounted(loadChats)
 }
 
 .chats-header {
-  margin-bottom: 28px;
+  margin-bottom: 22px;
 }
 
 .chats-header h1 {
@@ -181,6 +282,35 @@ onMounted(loadChats)
 .chats-header p {
   color: var(--text-secondary);
   font-size: 15px;
+}
+
+.tabs-bar {
+  display: inline-flex;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 18px;
+  margin-bottom: 24px;
+  max-width: 100%;
+}
+
+.tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 13px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.tab-btn.active {
+  background: rgba(85, 176, 0, 0.28);
+  color: #FFFFFF;
 }
 
 .empty-card {
@@ -194,12 +324,12 @@ onMounted(loadChats)
 }
 
 .empty-icon {
-  font-size: 40px;
+  color: #C7F299;
 }
 
 .empty-card p {
   color: var(--text-secondary);
-  max-width: 420px;
+  max-width: 440px;
 }
 
 .groups-list {
@@ -208,11 +338,28 @@ onMounted(loadChats)
   gap: 20px;
 }
 
-.group-card {
+.group-card,
+.trash-list {
   border-radius: 28px;
   padding: 22px;
   min-width: 0;
   max-width: 100%;
+}
+
+.trash-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.trash-banner {
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: rgba(85, 176, 0, 0.12);
+  border: 1px solid rgba(137, 212, 60, 0.3);
+  color: #DDF8BF;
+  font-size: 13.5px;
+  margin-bottom: 4px;
 }
 
 .group-head {
@@ -252,6 +399,9 @@ onMounted(loadChats)
 }
 
 .btn-new-sm {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 9px 14px;
   border-radius: 12px;
   border: 1px solid rgba(137, 212, 60, 0.55);
@@ -282,7 +432,11 @@ onMounted(loadChats)
   min-width: 0;
 }
 
-.chat-row:hover {
+.trash-row {
+  cursor: default;
+}
+
+.chat-row:not(.trash-row):hover {
   background: rgba(85, 176, 0, 0.14);
   border-color: rgba(137, 212, 60, 0.45);
 }
@@ -306,10 +460,14 @@ onMounted(loadChats)
   color: var(--text-muted);
 }
 
+.days-left {
+  color: #FFF6A5;
+}
+
 .chat-row-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex-shrink: 0;
 }
 
@@ -319,22 +477,41 @@ onMounted(loadChats)
   color: #C7F299;
 }
 
+.restore-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border-radius: 10px;
+  border: 1px solid rgba(137, 212, 60, 0.55);
+  background: rgba(85, 176, 0, 0.22);
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.restore-btn:hover {
+  background: rgba(85, 176, 0, 0.36);
+}
+
 .del-btn {
   width: 34px;
   height: 34px;
   border-radius: 10px;
-  border: 1px solid rgba(255, 120, 120, 0.35);
-  background: rgba(255, 90, 90, 0.12);
-  color: #FFC4C4;
+  border: 1px solid rgba(255, 120, 120, 0.32);
+  background: rgba(255, 90, 90, 0.1);
+  color: #FFBABA;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 15px;
+  transition: all 0.2s ease;
 }
 
 .del-btn:hover {
-  background: rgba(255, 90, 90, 0.28);
+  background: rgba(255, 90, 90, 0.26);
+  color: #FFFFFF;
 }
 
 .state-box {
@@ -344,12 +521,26 @@ onMounted(loadChats)
 }
 
 @media (max-width: 640px) {
-  .group-card {
+  .tabs-bar {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .tab-btn {
+    justify-content: center;
+    padding: 10px 10px;
+    font-size: 13px;
+  }
+  .group-card,
+  .trash-list {
     padding: 16px 14px;
     border-radius: 22px;
   }
   .open-hint {
     display: none;
+  }
+  .trash-row {
+    flex-wrap: wrap;
   }
 }
 </style>

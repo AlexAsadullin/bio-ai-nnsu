@@ -12,7 +12,8 @@
           class="btn-glass-sm mobile-chats-toggle"
           @click="mobileSidebarOpen = !mobileSidebarOpen"
         >
-          💬 Чаты ИИ ({{ chats.length }})
+          <MessageSquare :size="16" />
+          <span>Чаты ИИ ({{ chats.length }})</span>
         </button>
       </div>
 
@@ -23,7 +24,8 @@
           class="btn-close-chat"
           @click="closeChat"
         >
-          ✕ Закрыть чат · К темам
+          <X :size="16" />
+          <span>Закрыть чат · К темам</span>
         </button>
       </div>
     </div>
@@ -81,10 +83,10 @@
             <button
               type="button"
               class="chat-del-btn"
-              title="Удалить чат"
+              title="В корзину (на 30 дней)"
               @click.stop="removeChat(chat.id)"
             >
-              ✕
+              <Trash2 :size="15" />
             </button>
           </div>
         </div>
@@ -167,11 +169,11 @@
                     rel="noopener noreferrer"
                     class="citation-link"
                   >
-                    <span class="citation-icon">📖</span>
+                    <BookMarked :size="15" class="citation-icon" />
                     <span>
                       <strong>{{ s.source_ref }}</strong> — {{ s.topic_title }} · {{ s.heading }}
                     </span>
-                    <span class="citation-ext">↗</span>
+                    <ArrowUpRight :size="15" class="citation-ext" />
                   </a>
                 </div>
               </div>
@@ -222,7 +224,7 @@
           <p class="conspectus-parent">Раздел: {{ selectedSubtopic.topicTitle }}</p>
 
           <div class="conspectus-placeholder">
-            <div class="placeholder-icon">📄</div>
+            <div class="placeholder-icon"><FileText :size="36" /></div>
             <h3>Конспект в разработке</h3>
             <p>
               Здесь будет подробный конспект и схемы по подтеме «{{ selectedSubtopic.heading }}».
@@ -250,7 +252,9 @@
               rel="noopener noreferrer"
               class="btn-solid download-btn"
             >
-              📚 Учебники и источники ННГУ ↗
+              <BookOpen :size="17" />
+              <span>Учебники и источники ННГУ</span>
+              <ArrowUpRight :size="16" />
             </a>
           </div>
 
@@ -269,9 +273,11 @@
                   <span class="topic-code">{{ topic.code }}</span>
                   <span class="topic-name">{{ topic.title }}</span>
                 </div>
-                <span class="topic-chevron" :class="{ open: expandedTopics[topic.id] }">
-                  ▾
-                </span>
+                <ChevronRight
+                  :size="20"
+                  class="topic-chevron"
+                  :class="{ open: expandedTopics[topic.id] }"
+                />
               </button>
 
               <div v-if="expandedTopics[topic.id]" class="subtopics-dropdown">
@@ -300,6 +306,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import { ArrowUpRight, BookMarked, BookOpen, ChevronRight, FileText, MessageSquare, Trash2, X } from 'lucide-vue-next'
 import { api } from '../api/client'
 import { renderMarkdown } from '../utils/renderMarkdown'
 
@@ -580,6 +587,9 @@ watch(() => route.params.slug, (s) => s && loadDisciplineAndChats(s))
 }
 
 .btn-close-chat {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   padding: 10px 18px;
   border-radius: 14px;
   background: rgba(85, 176, 0, 0.22);
@@ -812,14 +822,14 @@ watch(() => route.params.slug, (s) => s && loadDisciplineAndChats(s))
 }
 
 .topic-chevron {
-  font-size: 22px;
   color: var(--text-secondary);
-  transition: transform 0.2s ease;
+  transform: rotate(0deg);
+  transition: transform 0.22s ease, color 0.22s ease;
   flex-shrink: 0;
 }
 
 .topic-chevron.open {
-  transform: rotate(180deg);
+  transform: rotate(90deg);
   color: #C7F299;
 }
 

@@ -231,6 +231,8 @@ class ChatSessionOut(BaseModel):
     title: str
     created_at: datetime
     updated_at: datetime
+    deleted_at: Optional[datetime] = None
+    days_left: Optional[int] = None
     messages_count: int = 0
 
 
