@@ -5,6 +5,7 @@ from typing import Optional, Tuple
 import httpx
 
 from app.config import settings
+from app.security import scrub_secrets
 
 
 class GigaChatClient:
@@ -139,7 +140,7 @@ class GigaChatClient:
                 resp.raise_for_status()
                 data = resp.json()
 
-            answer = data["choices"][0]["message"]["content"].strip()
+            answer = scrub_secrets(data["choices"][0]["message"]["content"].strip())
             return answer, True, None
         except Exception as exc:
             fallback = self._build_offline_answer(user_query, context_text, discipline_title)

@@ -16,6 +16,8 @@ class Settings(BaseSettings):
     rag_top_k_paragraphs: int = 4
 
     materials_dir: str = "/app/materials/unn_official"
+    app_env: str = "production"
+    allowed_origins: str = "https://bioapp.duckdns.org,http://localhost:8080,http://localhost:5173"
 
     class Config:
         env_file = ".env"

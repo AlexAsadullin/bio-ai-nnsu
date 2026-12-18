@@ -1,10 +1,25 @@
 services:
+  backend:
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    ports: !override
+      - "127.0.0.1:8000:8000"
+
+  frontend:
+    ports: !override
+      - "127.0.0.1:8080:80"
+
   caddy:
     image: caddy:2-alpine
     container_name: bio_unn_caddy
     restart: unless-stopped
     environment:
-      DOMAIN: ${DOMAIN:?Укажите ваш домен в .env, например DOMAIN=biounn.duckdns.org}
+      DOMAIN: ${DOMAIN:?Укажите ваш домен в .env, например DOMAIN=bioapp.duckdns.org}
     ports:
       - "80:80"
       - "443:443"

@@ -6,8 +6,10 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
+from app.config import settings
 from app.database import Base, SessionLocal, engine
 from app.routers import assistant, auth, disciplines
+from app.security import RateLimitMiddleware
 from app.seed_data import seed_database
 
 logger = logging.getLogger("bio_unn")
@@ -43,18 +45,26 @@ async def lifespan(app: FastAPI):
     yield
 
 
+is_prod = settings.app_env.lower() == "production"
+
 app = FastAPI(
     title="BioUNN — Подготовка к экзаменам ИББМ ННГУ",
     version="1.0.0",
     lifespan=lifespan,
+    docs_url=None if is_prod else "/docs",
+    redoc_url=None if is_prod else "/redoc",
+    openapi_url=None if is_prod else "/openapi.json",
 )
 
+origins = [o.strip() for o in settings.allowed_origins.split(",") if o.strip()]
+
+app.add_middleware(RateLimitMiddleware)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=origins,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
 app.include_router(auth.router)

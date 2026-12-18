@@ -1,21 +1,21 @@
 from datetime import datetime
 from typing import List, Literal, Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 # --- Auth & Profile ---
 class RegisterRequest(BaseModel):
-    name: str
-    unn_group: str
-    email: str
-    password: str
-    password_confirm: str
-    study_program: str
+    name: str = Field(..., min_length=2, max_length=100)
+    unn_group: str = Field(..., min_length=2, max_length=60)
+    email: str = Field(..., min_length=5, max_length=150)
+    password: str = Field(..., min_length=6, max_length=128)
+    password_confirm: str = Field(..., min_length=6, max_length=128)
+    study_program: str = Field(..., min_length=2, max_length=180)
 
 
 class LoginRequest(BaseModel):
-    email: str
-    password: str
+    email: str = Field(..., min_length=5, max_length=150)
+    password: str = Field(..., min_length=1, max_length=128)
 
 
 class UserOut(BaseModel):
@@ -241,6 +241,6 @@ class ChatSessionDetailOut(ChatSessionOut):
 
 
 class ChatMessageSendRequest(BaseModel):
-    query: str
+    query: str = Field(..., min_length=2, max_length=1500)
     mode: Literal["fast", "thinking"] = "fast"
     topic_id: Optional[int] = None

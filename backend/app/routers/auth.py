@@ -146,6 +146,17 @@ async def upload_avatar(
     if len(data) > 5 * 1024 * 1024:
         raise HTTPException(status_code=400, detail="Размер аватарки не должен превышать 5 МБ")
 
+    # Verify real image magic bytes (prevents spoofed MIME / HTML/script upload)
+    is_valid_magic = (
+        data.startswith(b"\xff\xd8\xff")  # JPEG
+        or data.startswith(b"\x89PNG\r\n\x1a\n")  # PNG
+        or data.startswith(b"GIF87a")
+        or data.startswith(b"GIF89a")
+        or (data.startswith(b"RIFF") and data[8:12] == b"WEBP")
+    )
+    if not is_valid_magic:
+        raise HTTPException(status_code=400, detail="Файл не является корректным изображением")
+
     os.makedirs(AVATARS_DIR, exist_ok=True)
     fname = f"user_{user.id}_{secrets.token_hex(6)}{ext}"
     full_path = os.path.join(AVATARS_DIR, fname)
