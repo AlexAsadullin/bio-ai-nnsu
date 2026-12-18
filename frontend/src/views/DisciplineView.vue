@@ -399,6 +399,11 @@ async function loadDisciplineAndChats(slug) {
     ])
     discipline.value = discData
     chats.value = chatList
+    // Auto-open chat if navigated from "Мои чаты" (?chat=ID)
+    const qChatId = Number(route.query.chat)
+    if (qChatId) {
+      await openExistingChat(qChatId)
+    }
     // Auto-expand first topic for immediate discoverability
     if (discData.topics?.length) {
       expandedTopics[discData.topics[0].id] = true
@@ -534,15 +539,17 @@ watch(() => route.params.slug, (s) => s && loadDisciplineAndChats(s))
 
 <style scoped>
 .workspace-page {
-  padding-top: 22px;
+  padding-top: 20px;
+  max-width: 100%;
+  overflow-x: hidden;
 }
 
 .workspace-topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 20px;
+  gap: 10px;
+  margin-bottom: 18px;
   flex-wrap: wrap;
 }
 
@@ -593,6 +600,18 @@ watch(() => route.params.slug, (s) => s && loadDisciplineAndChats(s))
   grid-template-columns: 295px minmax(0, 1fr);
   gap: 24px;
   align-items: start;
+  width: 100%;
+  min-width: 0;
+}
+
+.workspace-main,
+.topics-panel,
+.accordion-list,
+.accordion-item,
+.conspectus-panel,
+.chat-panel {
+  min-width: 0;
+  max-width: 100%;
 }
 
 /* Left Sidebar: AI Chats */
@@ -822,8 +841,8 @@ watch(() => route.params.slug, (s) => s && loadDisciplineAndChats(s))
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
+  gap: 10px;
+  padding: 13px 14px;
   border-radius: 16px;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -831,6 +850,7 @@ watch(() => route.params.slug, (s) => s && loadDisciplineAndChats(s))
   text-align: left;
   cursor: pointer;
   transition: all 0.2s ease;
+  min-width: 0;
 }
 
 .subtopic-row:hover {
@@ -841,19 +861,23 @@ watch(() => route.params.slug, (s) => s && loadDisciplineAndChats(s))
 .subtopic-bullet {
   color: #89D43C;
   font-size: 18px;
+  flex-shrink: 0;
 }
 
 .subtopic-title {
   flex: 1;
-  font-size: 15px;
+  min-width: 0;
+  font-size: 14.5px;
   font-weight: 500;
+  overflow-wrap: break-word;
 }
 
 .subtopic-go {
-  font-size: 13px;
+  font-size: 12.5px;
   color: #C7F299;
   font-weight: 600;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 /* Conspectus Placeholder */
@@ -1009,11 +1033,13 @@ watch(() => route.params.slug, (s) => s && loadDisciplineAndChats(s))
 }
 
 .msg-bubble {
-  max-width: 88%;
-  padding: 14px 18px;
+  max-width: 90%;
+  min-width: 0;
+  padding: 14px 16px;
   border-radius: 20px;
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid var(--border-glass-soft);
+  overflow-wrap: anywhere;
 }
 
 .msg-row.user .msg-bubble {
@@ -1096,7 +1122,8 @@ watch(() => route.params.slug, (s) => s && loadDisciplineAndChats(s))
   display: flex;
   flex-direction: column;
   gap: 12px;
-  min-width: 260px;
+  min-width: 0;
+  max-width: 100%;
   background: linear-gradient(135deg, rgba(85, 176, 0, 0.14), rgba(255, 255, 255, 0.05));
   border-color: rgba(137, 212, 60, 0.4);
 }
@@ -1227,12 +1254,15 @@ watch(() => route.params.slug, (s) => s && loadDisciplineAndChats(s))
   }
 
   .workspace-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .sidebar-backdrop {
     position: fixed;
-    inset: 0;
+    top: 64px;
+    left: 0;
+    right: 0;
+    bottom: 0;
     z-index: 80;
     background: rgba(0, 0, 0, 0.65);
     backdrop-filter: blur(4px);
@@ -1240,15 +1270,18 @@ watch(() => route.params.slug, (s) => s && loadDisciplineAndChats(s))
 
   .chats-sidebar {
     position: fixed;
-    top: 0;
+    top: 64px;
     left: 0;
     bottom: 0;
-    width: min(85vw, 320px);
-    max-height: 100vh;
+    height: calc(100dvh - 64px);
+    min-height: 0;
+    max-height: calc(100dvh - 64px);
+    width: min(86vw, 320px);
     z-index: 90;
-    border-radius: 0 28px 28px 0;
-    background: rgba(23, 31, 18, 0.97);
-    transform: translateX(-105%);
+    border-radius: 0 24px 24px 0;
+    background: rgba(23, 31, 18, 0.98);
+    padding: 18px 16px;
+    transform: translateX(-108%);
     transition: transform 0.25s ease;
   }
 
@@ -1261,34 +1294,70 @@ watch(() => route.params.slug, (s) => s && loadDisciplineAndChats(s))
   }
 
   .discipline-banner {
-    padding: 22px 20px;
-    border-radius: 26px;
+    padding: 18px 16px;
+    border-radius: 22px;
   }
 
   .download-btn {
     width: 100%;
+    text-align: center;
+    white-space: normal;
   }
 
   .accordion-trigger {
-    padding: 18px;
+    padding: 15px 14px;
   }
 
   .topic-name {
-    font-size: 16px;
+    font-size: 15.5px;
+    line-height: 1.3;
   }
 
   .subtopics-dropdown {
-    padding: 0 18px 18px;
+    padding: 0 14px 14px;
+  }
+
+  .subtopic-row {
+    flex-wrap: wrap;
+    padding: 11px 12px;
+  }
+
+  .conspectus-panel {
+    padding: 18px 14px;
+    border-radius: 22px;
+  }
+
+  .conspectus-placeholder {
+    padding: 28px 16px;
   }
 
   .chat-panel {
-    padding: 16px;
-    border-radius: 24px;
-    min-height: 70vh;
+    padding: 14px 12px;
+    border-radius: 22px;
+    min-height: 68dvh;
+  }
+
+  .chat-messages {
+    padding: 12px 10px;
+  }
+
+  .msg-bubble {
+    max-width: 96%;
+    padding: 12px 13px;
+  }
+
+  .citation-link {
+    padding: 8px 10px;
+    font-size: 12px;
   }
 
   .chat-input-bar {
     flex-direction: column;
+  }
+
+  .chat-input-bar input,
+  .chat-input-bar button {
+    width: 100%;
   }
 }
 </style>

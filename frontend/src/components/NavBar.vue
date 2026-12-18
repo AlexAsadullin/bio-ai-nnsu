@@ -74,23 +74,25 @@ const initials = computed(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
+  gap: 12px;
+  min-width: 0;
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .brand-logo {
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   object-fit: contain;
 }
 
 .brand-name {
-  font-size: 22px;
+  font-size: 21px;
   font-weight: 800;
   letter-spacing: -0.02em;
   color: #FFFFFF;
@@ -99,13 +101,15 @@ const initials = computed(() => {
 .nav-actions {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
+  min-width: 0;
+  flex-shrink: 1;
 }
 
 .icon-btn {
-  width: 42px;
-  height: 42px;
-  border-radius: 14px;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.16);
   color: rgba(255, 255, 255, 0.88);
@@ -114,6 +118,7 @@ const initials = computed(() => {
   align-items: center;
   justify-content: center;
   transition: all 0.2s ease;
+  flex-shrink: 0;
 }
 
 .icon-btn:hover {
@@ -124,33 +129,76 @@ const initials = computed(() => {
 .profile-pill {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 6px 16px 6px 8px;
+  gap: 8px;
+  padding: 5px 12px 5px 6px;
   border-radius: 999px;
   font-size: 14px;
   font-weight: 600;
   color: #FFFFFF;
+  min-width: 0;
+  max-width: 180px;
+}
+
+.profile-pill-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .nav-avatar {
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   object-fit: cover;
   border: 1.5px solid rgba(137, 212, 60, 0.6);
+  flex-shrink: 0;
 }
 
 .nav-avatar-fallback {
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   background: rgba(85, 176, 0, 0.28);
   border: 1px solid rgba(137, 212, 60, 0.55);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   color: #DDF8BF;
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  .navbar-inner {
+    height: 64px;
+    gap: 8px;
+  }
+  .brand-logo {
+    width: 28px;
+    height: 28px;
+  }
+  .brand-name {
+    font-size: 16px;
+  }
+  .nav-actions {
+    gap: 6px;
+  }
+  .icon-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+  }
+  .profile-pill {
+    padding: 4px 10px 4px 5px;
+    max-width: 122px;
+    font-size: 12.5px;
+  }
+  .nav-avatar,
+  .nav-avatar-fallback {
+    width: 26px;
+    height: 26px;
+    font-size: 12px;
+  }
 }
 </style>

@@ -17,10 +17,15 @@
         </div>
       </div>
 
-      <!-- Time-of-day Greeting -->
-      <p class="greeting-line">
-        {{ greeting }}, <span class="greeting-name">{{ displayName }}</span>
-      </p>
+      <!-- Time-of-day Greeting + My Chats Button -->
+      <div class="greeting-row">
+        <p class="greeting-line">
+          {{ greeting }}, <span class="greeting-name">{{ displayName }}</span>
+        </p>
+        <RouterLink to="/chats" class="my-chats-btn glass-card">
+          💬 Мои чаты
+        </RouterLink>
+      </div>
 
       <!-- Mandatory VPN Notice -->
       <div class="vpn-notice glass-card">
@@ -153,10 +158,35 @@ const displayName = computed(() => props.user?.name || 'Студент')
   color: rgba(255, 255, 255, 0.82);
 }
 
+.greeting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
 .greeting-line {
-  font-size: clamp(20px, 2.3vw, 26px);
+  font-size: clamp(19px, 2.3vw, 26px);
   font-weight: 400;
   color: var(--text-secondary);
+}
+
+.my-chats-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 20px;
+  border-radius: 16px;
+  background: rgba(85, 176, 0, 0.2);
+  border-color: rgba(137, 212, 60, 0.55);
+  color: #FFFFFF;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.my-chats-btn:hover {
+  background: rgba(85, 176, 0, 0.34);
 }
 
 .greeting-name {
@@ -202,13 +232,15 @@ const displayName = computed(() => props.user?.name || 'Студент')
 
 .liquid-tile {
   position: relative;
-  aspect-ratio: 1 / 0.92;
-  border-radius: 38px;
-  padding: 28px 30px;
+  min-height: 315px;
+  border-radius: 34px;
+  padding: 24px 26px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  gap: 12px;
   overflow: hidden;
+  min-width: 0;
   background: linear-gradient(
     145deg,
     rgba(255, 255, 255, 0.11) 0%,
@@ -345,46 +377,71 @@ const displayName = computed(() => props.user?.name || 'Студент')
 
 @media (max-width: 680px) {
   .home-wrap {
-    padding-top: 28px;
+    padding-top: 22px;
   }
   .home-header {
-    margin-bottom: 28px;
+    margin-bottom: 24px;
   }
   .title-row {
     gap: 12px;
   }
+  .main-title {
+    font-size: 32px;
+  }
   .course-select {
-    font-size: 15px;
-    padding: 10px 36px 10px 16px;
+    font-size: 14px;
+    padding: 9px 34px 9px 14px;
+  }
+  .my-chats-btn {
+    padding: 9px 15px;
+    font-size: 13.5px;
+  }
+  .vpn-notice {
+    font-size: 12.5px;
+    padding: 10px 13px;
   }
   .disciplines-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
+    gap: 12px;
   }
   .liquid-tile {
-    aspect-ratio: 1 / 1.08;
-    border-radius: 26px;
-    padding: 16px;
+    min-height: 218px;
+    border-radius: 22px;
+    padding: 14px 12px;
+    gap: 8px;
   }
   .tile-badge {
-    font-size: 11px;
-    padding: 3px 8px;
+    font-size: 10px;
+    padding: 3px 7px;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .tile-arrow {
-    width: 28px;
-    height: 28px;
-    font-size: 14px;
-    border-radius: 9px;
+    width: 24px;
+    height: 24px;
+    font-size: 13px;
+    border-radius: 8px;
+    flex-shrink: 0;
+  }
+  .tile-visual {
+    padding: 4px 0;
   }
   .tile-img {
-    width: 96px;
-    height: 96px;
+    width: 78px;
+    height: 78px;
   }
   .tile-title {
-    font-size: 15px;
+    font-size: 13.5px;
+    line-height: 1.25;
+    overflow-wrap: break-word;
+    word-break: break-word;
+    margin-bottom: 4px;
   }
   .tile-meta {
-    font-size: 11.5px;
+    font-size: 11px;
+    line-height: 1.3;
   }
 }
 </style>
