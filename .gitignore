@@ -1,0 +1,23 @@
+# Secrets — NEVER commit!
+.env
+.env.local
+.env.*.local
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Node / Vite
+frontend/node_modules/
+frontend/dist/
+
+# Large local design source archives
+design/
+
+# OS / IDE
+.DS_Store
+.idea/
+.vscode/
